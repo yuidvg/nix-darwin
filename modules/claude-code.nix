@@ -426,6 +426,9 @@ let
     enableAutoMode = true;
     skipDangerousModePermissionPrompt = true;
     teammateMode = "tmux";
+    # Native response-language setting: Claude Code injects "Always respond in
+    # <language>" into its system prompt (also sets voice-dictation language).
+    language = "japanese";
     statusLine = {
       type = "command";
       command = "bash ${config.home.homeDirectory}/.claude/statusline-command.sh";
