@@ -269,6 +269,7 @@
 
           ./modules/remote-access.nix
           ./modules/claude-remote-control.nix
+          ./modules/karabiner.nix
 
           # Video mirror (the module owns everything: Postgres, bootstrap, jobs)
           inputs.mirror.darwinModules.default
