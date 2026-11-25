@@ -225,10 +225,13 @@ in
     (with pkgs; [
       utm
       transmission_4
-      zed-editor
       google-cloud-sdk
       gemini-rag
       beeper-cli
+      # Zed itself is the self-updating /Applications/Zed.app (nixpkgs lags
+      # upstream by several releases, and no prebuilt latest-tracking overlay
+      # exists). Expose its bundled CLI as `zed`, like Zed's own "Install CLI".
+      (writeShellScriptBin "zed" ''exec /Applications/Zed.app/Contents/MacOS/cli "$@"'')
     ])
     ++ lib.mapAttrsToList withGoogleAccount googleServiceAccounts;
 
