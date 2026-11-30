@@ -41,6 +41,11 @@
     # flake's nixpkgs.
     skills.url = "github:yuidvg/skills/7b0bf2a9bf7132ec4e3523ad2084a81b3f79359a";
 
+    # Purchase-research CLI used by the purchase-research skill. Pinned to the
+    # master head checked on 2026-11-30. Do not follow this flake's nixpkgs:
+    # meguri is built and tested against its own flake.lock.
+    meguri.url = "github:yuidvg/meguri/4a4e231dcf6d2334edb55d39dfb406a84fdf8172";
+
     # InVPN keeps its qualified Python/sing-box versions in the product flake.
     invpn.url = "github:yuidvg/in-vpn/v0.1.0";
   };
@@ -308,6 +313,8 @@
               {
                 home.packages = [
                   inputs.kimi-cli.packages.${system}.default
+                  # `meguri` on PATH for the purchase-research skill.
+                  inputs.meguri.packages.${system}.default
                   (import ./packages/codelayer { inherit pkgs; })
                 ];
 
