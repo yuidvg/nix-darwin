@@ -174,7 +174,7 @@
       flake.darwinConfigurations =
         let
           mkDarwin =
-            { withMirror }:
+            { userConfig, withMirror }:
             nix-darwin.lib.darwinSystem {
               specialArgs = {
                 inherit userConfig;
@@ -383,8 +383,17 @@
             };
         in
         {
-          ${userConfig.hostname} = mkDarwin { withMirror = true; };
-          macbook-nota = mkDarwin { withMirror = false; };
+          ${userConfig.hostname} = mkDarwin {
+            inherit userConfig;
+            withMirror = true;
+          };
+          macbook-nota = mkDarwin {
+            userConfig = userConfig // {
+              username = "yui.nishimura";
+              hostname = "macbook-nota";
+            };
+            withMirror = false;
+          };
         };
     };
 }
