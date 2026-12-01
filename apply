@@ -2,8 +2,16 @@
 set -euo pipefail
 # Single repo (no upstream): rebuild this machine from the local flake.
 cd "$(dirname "$0")"
-# Usage: ./apply [target]   (default: Yuis-MacBook-Pro; e.g. ./apply macbook-nota)
-sudo -H darwin-rebuild switch --flake ".#${1:-Yuis-MacBook-Pro}"
+# Usage: ./apply [target]
+# Without a target, the login user picks it: yui.nishimura is the nota Mac
+# (macbook-nota, no video mirror); anyone else gets Yuis-MacBook-Pro.
+case "${SUDO_USER:-$(id -un)}" in
+  yui.nishimura) default_target=macbook-nota ;;
+  *) default_target=Yuis-MacBook-Pro ;;
+esac
+target="${1:-$default_target}"
+echo "apply: target ${target}" >&2
+sudo -H darwin-rebuild switch --flake ".#${target}"
 
 # Then bring the Claude Desktop account's skills in line with
 # lib/desktop-skills.nix. Headless, and best-effort: the switch has already
