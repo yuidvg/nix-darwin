@@ -2,7 +2,8 @@
 set -euo pipefail
 # Single repo (no upstream): rebuild this machine from the local flake.
 cd "$(dirname "$0")"
-sudo darwin-rebuild switch --flake ".#Yuis-MacBook-Pro"
+# Usage: ./apply [target]   (default: Yuis-MacBook-Pro; e.g. ./apply macbook-nota)
+sudo -H darwin-rebuild switch --flake ".#${1:-Yuis-MacBook-Pro}"
 
 # Then bring the Claude Desktop account's skills in line with
 # lib/desktop-skills.nix. Headless, and best-effort: the switch has already

@@ -168,210 +168,223 @@
           formatter = pkgs.nixfmt;
         };
 
-      flake.darwinConfigurations.${userConfig.hostname} = nix-darwin.lib.darwinSystem {
-        specialArgs = {
-          inherit userConfig;
-        };
+      # Yuis-MacBook-Pro: full config including the video mirror.
+      # macbook-nota: same config without the mirror, whose input is a local
+      # checkout (~/Developer/diverge/deleted) that only exists on the main Mac.
+      flake.darwinConfigurations =
+        let
+          mkDarwin =
+            { withMirror }:
+            nix-darwin.lib.darwinSystem {
+              specialArgs = {
+                inherit userConfig;
+              };
 
-        modules = [
-          inputs.invpn.darwinModules.default
-          { programs.invpn.enable = true; }
-          (
-            {
-              pkgs,
-              lib,
-              userConfig,
-              ...
-            }:
-            {
-              nix = {
-                settings = {
-                  experimental-features = "nix-command flakes";
-                  trusted-users = [
-                    "root"
-                    userConfig.username
-                  ];
-                  builders-use-substitutes = true;
-                  accept-flake-config = true;
-                  extra-substituters = [
-                    "https://cache.numtide.com"
-                    "https://devenv.cachix.org"
-                  ];
-                  extra-trusted-public-keys = [
-                    "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-                    "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
-                  ];
-                };
-                linux-builder = {
-                  enable = true;
-                  ephemeral = true;
-                  maxJobs = 4;
-                  config = {
-                    virtualisation = {
-                      darwin-builder = {
-                        diskSize = 40 * 1024;
-                        memorySize = 8 * 1024;
+              modules = [
+                inputs.invpn.darwinModules.default
+                { programs.invpn.enable = true; }
+                (
+                  {
+                    pkgs,
+                    lib,
+                    userConfig,
+                    ...
+                  }:
+                  {
+                    nix = {
+                      settings = {
+                        experimental-features = "nix-command flakes";
+                        trusted-users = [
+                          "root"
+                          userConfig.username
+                        ];
+                        builders-use-substitutes = true;
+                        accept-flake-config = true;
+                        extra-substituters = [
+                          "https://cache.numtide.com"
+                          "https://devenv.cachix.org"
+                        ];
+                        extra-trusted-public-keys = [
+                          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+                          "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+                        ];
                       };
-                      cores = 6;
+                      linux-builder = {
+                        enable = true;
+                        ephemeral = true;
+                        maxJobs = 4;
+                        config = {
+                          virtualisation = {
+                            darwin-builder = {
+                              diskSize = 40 * 1024;
+                              memorySize = 8 * 1024;
+                            };
+                            cores = 6;
+                          };
+                        };
+                      };
+                    };
+
+                    system.configurationRevision = self.rev or self.dirtyRev or null;
+                    system.stateVersion = 6;
+                    nixpkgs.hostPlatform = system;
+
+                    nixpkgs.overlays = [
+                      inputs.llm-agents.overlays.shared-nixpkgs
+                      # onnxruntime 1.23.2 test code fails with -Werror on macOS (nodiscard warning in graph_test.cc)
+                      (final: prev: {
+                        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+                          (pyFinal: pyPrev: {
+                            onnxruntime = pyPrev.onnxruntime.overrideAttrs (_: {
+                              doCheck = false;
+                            });
+                            # speechrecognition's test closure builds optional whisper backends;
+                            # openai-whisper's audio test fails under the Darwin sandbox.
+                            speechrecognition = pyPrev.speechrecognition.overridePythonAttrs (_: {
+                              doCheck = false;
+                            });
+                            # pandas-stubs' typing tests fail against the current pandas/numpy
+                            # (FutureWarning/DeprecationWarning behavior drifted); stubs still valid.
+                            # Clear pythonImportsCheck too — it imports pandas, which is only a
+                            # check input and drops out of scope once doCheck is off.
+                            pandas-stubs = pyPrev.pandas-stubs.overridePythonAttrs (_: {
+                              doCheck = false;
+                              pythonImportsCheck = [ ];
+                            });
+                          })
+                        ];
+                      })
+                    ];
+                    nixpkgs.config.allowUnfreePredicate =
+                      pkg:
+                      builtins.elem (lib.getName pkg) [
+                        "claude"
+                        "claude-code"
+                      ];
+
+                    users.users.${userConfig.username} = {
+                      name = userConfig.username;
+                      home = "/Users/${userConfig.username}";
+                      shell = pkgs.zsh;
+                    };
+                    system.primaryUser = userConfig.username;
+                    system.defaults = {
+                      CustomSystemPreferences."com.apple.security"."com.apple.security.authorization.ignoreArd" = true;
+                    };
+                    security.pam.services.sudo_local.touchIdAuth = true;
+
+                    homebrew = {
+                      enable = true;
+                    };
+                  }
+                )
+
+                ./modules/remote-access.nix
+                ./modules/claude-remote-control.nix
+                ./modules/karabiner.nix
+
+                inputs.home-manager.darwinModules.home-manager
+                {
+                  home-manager.useGlobalPkgs = true;
+                  home-manager.useUserPackages = true;
+                  home-manager.backupFileExtension = "backup";
+                  home-manager.extraSpecialArgs = {
+                    inherit userConfig secretsFile;
+                    skills = inputs.skills;
+                  };
+                  home-manager.users.${userConfig.username} =
+                    {
+                      config,
+                      lib,
+                      pkgs,
+                      ...
+                    }:
+                    {
+                      home.packages = [
+                        inputs.kimi-cli.packages.${system}.default
+                        # `meguri` on PATH for the purchase-research skill.
+                        inputs.meguri.packages.${system}.default
+                        (import ./packages/codelayer { inherit pkgs; })
+                      ];
+
+                      # Prefer the managed CLI over the earlier ~/.local/bin wrappers.
+                      home.sessionPath = lib.mkBefore [
+                        "${inputs.invpn.packages.${system}.invpn}/bin"
+                      ];
+
+                      imports = [
+                        inputs.mac-app-util.homeManagerModules.default
+                        ./modules/base.nix
+                        ./modules/claude-code.nix
+                        ./modules/shared-scripts.nix
+                        ./modules/local-llama.nix
+                        ./personal.nix
+                      ]
+                      ++ (nixpkgs.lib.optional (secretsFile != null) inputs.sops-nix.homeManagerModules.sops);
+
+                      programs.home-manager.enable = true;
+                      services.wifi-monitor = {
+                        enable = true;
+                        package = inputs.wifi-monitor.packages.${system}.default;
+                      };
+                      home.username = userConfig.username;
+                      home.homeDirectory = "/Users/${userConfig.username}";
+                      home.stateVersion = "24.05";
+
+                      sops = lib.mkIf (secretsFile != null) {
+                        age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
+                        defaultSopsFile = secretsFile;
+                      };
+
+                      launchd.agents.sops-nix.config.EnvironmentVariables.PATH = lib.mkIf (secretsFile != null) (
+                        lib.mkForce "/usr/bin:/bin:/usr/sbin:/sbin"
+                      );
+                    };
+                }
+
+                # Claude Code reads this as policySettings, so /voice no longer needs
+                # to mutate the Home Manager-managed ~/.claude/settings.json symlink.
+                (
+                  { pkgs, lib, ... }:
+                  let
+                    claudeManagedSettings = pkgs.writeText "claude-managed-settings.json" (
+                      builtins.toJSON {
+                        voiceEnabled = true;
+                      }
+                    );
+                  in
+                  {
+                    system.activationScripts.postActivation.text = lib.mkAfter ''
+                      ${pkgs.coreutils}/bin/install -d -m 755 "/Library/Application Support/ClaudeCode"
+                      ${pkgs.coreutils}/bin/install -m 644 "${claudeManagedSettings}" "/Library/Application Support/ClaudeCode/managed-settings.json"
+                    '';
+                  }
+                )
+              ]
+              ++ nixpkgs.lib.optionals withMirror [
+                # Video mirror (the module owns everything: Postgres, bootstrap, jobs)
+                inputs.mirror.darwinModules.default
+                ./modules/mirror-vpn.nix
+                {
+                  services.mirror = {
+                    enable = true;
+                    vpn.enable = true;
+                    dataDir = "/Users/${userConfig.username}/Developer/diverge/deleted/data";
+                    # Web UI, always on; bound to this Mac's Tailscale IP so only the
+                    # tailnet can reach it (no auth in the app itself).
+                    serve = {
+                      enable = true;
+                      host = "100.93.204.33";
+                      port = 8901;
                     };
                   };
-                };
-              };
-
-              system.configurationRevision = self.rev or self.dirtyRev or null;
-              system.stateVersion = 6;
-              nixpkgs.hostPlatform = system;
-
-              nixpkgs.overlays = [
-                inputs.llm-agents.overlays.shared-nixpkgs
-                # onnxruntime 1.23.2 test code fails with -Werror on macOS (nodiscard warning in graph_test.cc)
-                (final: prev: {
-                  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-                    (pyFinal: pyPrev: {
-                      onnxruntime = pyPrev.onnxruntime.overrideAttrs (_: {
-                        doCheck = false;
-                      });
-                      # speechrecognition's test closure builds optional whisper backends;
-                      # openai-whisper's audio test fails under the Darwin sandbox.
-                      speechrecognition = pyPrev.speechrecognition.overridePythonAttrs (_: {
-                        doCheck = false;
-                      });
-                      # pandas-stubs' typing tests fail against the current pandas/numpy
-                      # (FutureWarning/DeprecationWarning behavior drifted); stubs still valid.
-                      # Clear pythonImportsCheck too — it imports pandas, which is only a
-                      # check input and drops out of scope once doCheck is off.
-                      pandas-stubs = pyPrev.pandas-stubs.overridePythonAttrs (_: {
-                        doCheck = false;
-                        pythonImportsCheck = [ ];
-                      });
-                    })
-                  ];
-                })
-              ];
-              nixpkgs.config.allowUnfreePredicate =
-                pkg:
-                builtins.elem (lib.getName pkg) [
-                  "claude"
-                  "claude-code"
-                ];
-
-              users.users.${userConfig.username} = {
-                name = userConfig.username;
-                home = "/Users/${userConfig.username}";
-                shell = pkgs.zsh;
-              };
-              system.primaryUser = userConfig.username;
-              system.defaults = {
-                CustomSystemPreferences."com.apple.security"."com.apple.security.authorization.ignoreArd" = true;
-              };
-              security.pam.services.sudo_local.touchIdAuth = true;
-
-              homebrew = {
-                enable = true;
-              };
-            }
-          )
-
-          ./modules/remote-access.nix
-          ./modules/claude-remote-control.nix
-          ./modules/karabiner.nix
-
-          # Video mirror (the module owns everything: Postgres, bootstrap, jobs)
-          inputs.mirror.darwinModules.default
-          ./modules/mirror-vpn.nix
-          {
-            services.mirror = {
-              enable = true;
-              vpn.enable = true;
-              dataDir = "/Users/${userConfig.username}/Developer/diverge/deleted/data";
-              # Web UI, always on; bound to this Mac's Tailscale IP so only the
-              # tailnet can reach it (no auth in the app itself).
-              serve = {
-                enable = true;
-                host = "100.93.204.33";
-                port = 8901;
-              };
-            };
-          }
-
-          inputs.home-manager.darwinModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
-            home-manager.extraSpecialArgs = {
-              inherit userConfig secretsFile;
-              skills = inputs.skills;
-            };
-            home-manager.users.${userConfig.username} =
-              {
-                config,
-                lib,
-                pkgs,
-                ...
-              }:
-              {
-                home.packages = [
-                  inputs.kimi-cli.packages.${system}.default
-                  # `meguri` on PATH for the purchase-research skill.
-                  inputs.meguri.packages.${system}.default
-                  (import ./packages/codelayer { inherit pkgs; })
-                ];
-
-                # Prefer the managed CLI over the earlier ~/.local/bin wrappers.
-                home.sessionPath = lib.mkBefore [
-                  "${inputs.invpn.packages.${system}.invpn}/bin"
-                ];
-
-                imports = [
-                  inputs.mac-app-util.homeManagerModules.default
-                  ./modules/base.nix
-                  ./modules/claude-code.nix
-                  ./modules/shared-scripts.nix
-                  ./modules/local-llama.nix
-                  ./personal.nix
-                ]
-                ++ (nixpkgs.lib.optional (secretsFile != null) inputs.sops-nix.homeManagerModules.sops);
-
-                programs.home-manager.enable = true;
-                services.wifi-monitor = {
-                  enable = true;
-                  package = inputs.wifi-monitor.packages.${system}.default;
-                };
-                home.username = userConfig.username;
-                home.homeDirectory = "/Users/${userConfig.username}";
-                home.stateVersion = "24.05";
-
-                sops = lib.mkIf (secretsFile != null) {
-                  age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
-                  defaultSopsFile = secretsFile;
-                };
-
-                launchd.agents.sops-nix.config.EnvironmentVariables.PATH = lib.mkIf (secretsFile != null) (
-                  lib.mkForce "/usr/bin:/bin:/usr/sbin:/sbin"
-                );
-              };
-          }
-
-          # Claude Code reads this as policySettings, so /voice no longer needs
-          # to mutate the Home Manager-managed ~/.claude/settings.json symlink.
-          (
-            { pkgs, lib, ... }:
-            let
-              claudeManagedSettings = pkgs.writeText "claude-managed-settings.json" (
-                builtins.toJSON {
-                  voiceEnabled = true;
                 }
-              );
-            in
-            {
-              system.activationScripts.postActivation.text = lib.mkAfter ''
-                ${pkgs.coreutils}/bin/install -d -m 755 "/Library/Application Support/ClaudeCode"
-                ${pkgs.coreutils}/bin/install -m 644 "${claudeManagedSettings}" "/Library/Application Support/ClaudeCode/managed-settings.json"
-              '';
-            }
-          )
-        ];
-      };
+              ];
+            };
+        in
+        {
+          ${userConfig.hostname} = mkDarwin { withMirror = true; };
+          macbook-nota = mkDarwin { withMirror = false; };
+        };
     };
 }
