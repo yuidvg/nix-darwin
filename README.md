@@ -104,6 +104,16 @@ sudo nix run --extra-experimental-features 'nix-command flakes' \
 ./apply        # = sudo darwin-rebuild switch --flake .#Yuis-MacBook-Pro
 ```
 
+`flake.lock` の更新には `update` スクリプトを使う:
+
+```bash
+./update           # 全 input を更新。nota の Mac (yui.nishimura) では mirror だけ飛ばす
+./update nixpkgs   # 指定した input だけ更新
+```
+
+`mirror` はメインの Mac にしかないローカル checkout を指すので、nota の Mac で
+素の `nix flake update` を実行すると失敗する。
+
 ### 適用前の検証 (任意)
 
 切り替えずにビルドだけ通るか確認したいとき:

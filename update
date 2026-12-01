@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Update flake.lock for this machine.
+cd "$(dirname "$0")"
+# Usage: ./update [input...]
+# With inputs, updates exactly those. Without, the login user picks the set,
+# as in ./apply: yui.nishimura is the nota Mac, where the mirror input's local
+# checkout (~/Developer/diverge/deleted on the main Mac) does not exist, so
+# every input except mirror is updated; anyone else updates everything.
+if [ "$#" -gt 0 ]; then
+  exec nix flake update "$@"
+fi
+case "${SUDO_USER:-$(id -un)}" in
+  yui.nishimura)
+    inputs=()
+    while IFS= read -r input; do
+      inputs+=("$input")
+    done < <(jq -r '.nodes.root.inputs | keys[] | select(. != "mirror")' flake.lock)
+    echo "update: skipping mirror; updating ${inputs[*]}" >&2
+    exec nix flake update "${inputs[@]}"
+    ;;
+  *) exec nix flake update ;;
+esac
