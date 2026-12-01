@@ -182,8 +182,27 @@ let
         platforms = builtins.attrNames artifacts;
       };
     };
+
+  # gh authenticates with the sops-managed token instead of per-machine
+  # `gh auth login` state. A token already in the environment wins.
+  ghWithToken = pkgs.symlinkJoin {
+    name = "gh-with-sops-token-${pkgs.gh.version}";
+    paths = [ pkgs.gh ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/gh --run ${lib.escapeShellArg ''
+        if [ -z "''${GH_TOKEN-}" ] && [ -z "''${GITHUB_TOKEN-}" ] && [ -r ${lib.escapeShellArg config.sops.secrets.github_token.path} ]; then
+          GH_TOKEN="$(${pkgs.coreutils}/bin/tr -d '\r\n' < ${lib.escapeShellArg config.sops.secrets.github_token.path})"
+          export GH_TOKEN
+        fi
+      ''}
+    '';
+    meta.mainProgram = "gh";
+  };
 in
 {
+  programs.gh.package = ghWithToken;
+
   # SOPS secret definitions
   sops.secrets = {
     openrouter_api_key = { };
@@ -194,6 +213,9 @@ in
       mode = "0600";
     };
     cosense_pat = {
+      mode = "0600";
+    };
+    github_token = {
       mode = "0600";
     };
     # Compatibility path for existing MYODAI scripts; same encrypted agent key.
@@ -255,9 +277,14 @@ in
     "/Applications/Orca.app/Contents/Resources/bin"
   ];
 
+  # GitHub over HTTPS with the sops token: programs.gh registers ghWithToken as
+  # the credential helper, so no per-machine SSH key is needed. Existing SSH
+  # remotes are rewritten to HTTPS.
   programs.git.settings = {
-    core.sshCommand = "ssh -o AddKeysToAgent=yes -o UseKeychain=yes -o IdentitiesOnly=yes -i $HOME/.ssh/github";
-    url."git@github.com:".insteadOf = "https://github.com/";
+    url."https://github.com/".insteadOf = [
+      "git@github.com:"
+      "ssh://git@github.com/"
+    ];
   };
 
   # Personal zsh config (secrets loading)
