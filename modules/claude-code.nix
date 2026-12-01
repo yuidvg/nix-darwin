@@ -100,6 +100,19 @@ let
     url = "https://mcp.notion.com/mcp";
   };
 
+  # Slack's hosted MCP. It has no dynamic client registration, so the entry
+  # carries the public client ID and callback port that Slack publishes in
+  # slackapi/slack-mcp-plugin (.mcp.json), the plugin `claude plugin install
+  # slack` installs. There is no client secret; the token from the one-time
+  # OAuth sign-in lives in Claude Code's own store.
+  slackMcpServer = {
+    url = "https://mcp.slack.com/mcp";
+    oauth = {
+      clientId = "1601185624273.8899143856786";
+      callbackPort = 3118;
+    };
+  };
+
   # One spec, projected only onto the clients that already had that server.
   # Codex node_repl is intentionally absent: ChatGPT.app rewrites it.
   # Omitting a name stops managing it and leaves the live entry in place.
@@ -112,6 +125,7 @@ let
     timescroll = timescrollMcpServer;
     beeper = beeperMcpServer;
     notion = notionMcpServer;
+    slack = slackMcpServer;
   };
 
   mcpTargets = {
@@ -119,6 +133,7 @@ let
       "XcodeBuildMCP"
       "freee"
       "notion"
+      "slack"
     ];
     "claude-code-project" = [ "timescroll" ];
     "claude-desktop" = [
@@ -144,13 +159,19 @@ let
   };
 
   # Claude Code reads a URL server from ~/.claude.json only when the entry
-  # names its transport. Codex takes the bare url.
+  # names its transport. Codex takes the bare url. `oauth` (a pre-registered
+  # client) is a Claude Code key, so it goes to the same targets only.
   mcpNeedsTransport = target: lib.hasPrefix "claude-code" target;
 
   normalizeMcp =
     target: spec:
     if spec ? url then
-      { inherit (spec) url; } // lib.optionalAttrs (mcpNeedsTransport target) { type = "http"; }
+      {
+        inherit (spec) url;
+      }
+      // lib.optionalAttrs (mcpNeedsTransport target) (
+        { type = "http"; } // lib.optionalAttrs (spec ? oauth) { inherit (spec) oauth; }
+      )
     else
       {
         command = spec.command;
