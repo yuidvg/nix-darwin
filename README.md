@@ -114,6 +114,11 @@ sudo nix run --extra-experimental-features 'nix-command flakes' \
 `mirror` はメインの Mac にしかないローカル checkout を指すので、nota の Mac で
 素の `nix flake update` を実行すると失敗する。
 
+`update` は更新のあと、その Mac の構成が評価できるかを確かめ、できなければ
+`flake.lock` を更新前に戻して終了コード 1 で終わる。input 同士の組み合わせが
+合わなくなったとき（例: `nix-darwin` の `master` だけ次のリリースに進んだとき）は、
+`./update llm-agents` のように input を選んで更新する。
+
 ### 適用前の検証 (任意)
 
 切り替えずにビルドだけ通るか確認したいとき:

@@ -1,23 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Update flake.lock for this machine.
+# Update flake.lock for this machine, and keep the update only if this
+# machine's configuration still evaluates with it.
 cd "$(dirname "$0")"
 # Usage: ./update [input...]
 # With inputs, updates exactly those. Without, the login user picks the set,
 # as in ./apply: yui.nishimura is the nota Mac, where the mirror input's local
 # checkout (~/Developer/diverge/deleted on the main Mac) does not exist, so
 # every input except mirror is updated; anyone else updates everything.
-if [ "$#" -gt 0 ]; then
-  exec nix flake update "$@"
-fi
 case "${SUDO_USER:-$(id -un)}" in
   yui.nishimura)
-    inputs=()
-    while IFS= read -r input; do
-      inputs+=("$input")
-    done < <(jq -r '.nodes.root.inputs | keys[] | select(. != "mirror")' flake.lock)
-    echo "update: skipping mirror; updating ${inputs[*]}" >&2
-    exec nix flake update "${inputs[@]}"
+    target=macbook-nota
+    skip_mirror=1
     ;;
-  *) exec nix flake update ;;
+  *)
+    target=Yuis-MacBook-Pro
+    skip_mirror=0
+    ;;
 esac
+
+inputs=("$@")
+if [ "$#" -eq 0 ] && [ "$skip_mirror" -eq 1 ]; then
+  while IFS= read -r input; do
+    inputs+=("$input")
+  done < <(jq -r '.nodes.root.inputs | keys[] | select(. != "mirror")' flake.lock)
+  echo "update: skipping mirror; updating ${inputs[*]}" >&2
+fi
+
+previous_lock="$(mktemp)"
+trap 'rm -f "$previous_lock"' EXIT
+cp flake.lock "$previous_lock"
+
+# ${inputs[@]+...} keeps bash 3.2 (macOS /bin/bash) from tripping on an empty array under set -u.
+nix flake update ${inputs[@]+"${inputs[@]}"}
+
+# An update can pair inputs that no longer fit together (e.g. nix-darwin master
+# moving to the next release before the nixpkgs input does). Evaluate the
+# target ./apply would build; if that fails, put the previous lock back.
+echo "update: checking that ${target} still evaluates" >&2
+if ! nix eval --raw ".#darwinConfigurations.${target}.system.drvPath" >/dev/null; then
+  cp "$previous_lock" flake.lock
+  echo "update: ${target} does not evaluate with the updated lock (error above); restored the previous flake.lock." >&2
+  echo "update: update inputs one at a time instead, e.g. ./update llm-agents" >&2
+  exit 1
+fi
+echo "update: ${target} evaluates; flake.lock updated." >&2
