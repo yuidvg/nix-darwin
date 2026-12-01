@@ -94,6 +94,12 @@ let
     url = "http://192.168.10.5:23373/v0/mcp";
   };
 
+  # Notion's hosted MCP (streamable HTTP). Sign-in is OAuth, done once per
+  # client; the token lives in that client's own store, not here.
+  notionMcpServer = {
+    url = "https://mcp.notion.com/mcp";
+  };
+
   # One spec, projected only onto the clients that already had that server.
   # Codex node_repl is intentionally absent: ChatGPT.app rewrites it.
   # Omitting a name stops managing it and leaves the live entry in place.
@@ -105,12 +111,14 @@ let
     apple-mcp = appleMcpServer;
     timescroll = timescrollMcpServer;
     beeper = beeperMcpServer;
+    notion = notionMcpServer;
   };
 
   mcpTargets = {
     "claude-code" = [
       "XcodeBuildMCP"
       "freee"
+      "notion"
     ];
     "claude-code-project" = [ "timescroll" ];
     "claude-desktop" = [
@@ -135,10 +143,14 @@ let
     "xcode-agent" = [ ];
   };
 
+  # Claude Code reads a URL server from ~/.claude.json only when the entry
+  # names its transport. Codex takes the bare url.
+  mcpNeedsTransport = target: lib.hasPrefix "claude-code" target;
+
   normalizeMcp =
-    spec:
+    target: spec:
     if spec ? url then
-      { inherit (spec) url; }
+      { inherit (spec) url; } // lib.optionalAttrs (mcpNeedsTransport target) { type = "http"; }
     else
       {
         command = spec.command;
@@ -151,7 +163,7 @@ let
     lib.listToAttrs (
       map (name: {
         inherit name;
-        value = normalizeMcp mcpServerSpecs.${name};
+        value = normalizeMcp target mcpServerSpecs.${name};
       }) mcpTargets.${target}
     );
 
