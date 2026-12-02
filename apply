@@ -16,5 +16,22 @@ sudo -H darwin-rebuild switch --flake ".#${target}"
 # Then bring the Claude Desktop account's skills in line with
 # lib/desktop-skills.nix. Headless, and best-effort: the switch has already
 # succeeded, so a missing sign-in or a claude.ai change only prints a note.
+# The nota Mac uploads nothing to claude.ai by itself: the switch leaves the
+# ZIPs in ~/.claude/desktop-skills and the user uploads the ones they want.
+if [ "$target" = macbook-nota ]; then
+  cat >&2 <<'NOTE'
+
+apply: このMacでは claude.ai へのスキル自動アップロードを行いません。
+Claude Desktop (Chat / Cowork) でスキルを使うには、ZIP を自分でアップロードしてください。
+
+  1. Claude Desktop の設定からスキルの画面を開き、スキルのアップロードを選ぶ
+  2. ファイル選択で ⌘⇧G を押し、~/.claude/desktop-skills と入力して開く
+  3. 使いたいスキルの ZIP (<スキル名>.zip) を選んでアップロードする
+
+スキルを更新したときは、同じ手順で ZIP をアップロードし直してください。
+Claude Code のスキル (~/.claude/skills) は今回の切り替えで反映済みです。
+NOTE
+  exit 0
+fi
 nix run ".#sync-desktop-skills" -- apply ||
   echo "apply: Desktop skill sync did not finish (exit $?); the switch itself succeeded." >&2

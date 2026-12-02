@@ -66,6 +66,7 @@ nix run .#sync-desktop-skills -- apply   # upload what the plan lists
 ```
 
 - `./apply` runs `apply` after a successful switch. It is best-effort: a failed sync prints a note and does not fail the switch.
+- On `macbook-nota`, `./apply` skips the sync and prints, in Japanese, how to upload the ZIPs in `~/.claude/desktop-skills` by hand: that Mac uploads no skills to claude.ai by itself.
 - `apply` sends operations to Safari as Apple Events and runs them in a claude.ai tab of your own Safari. It uses a tab that is already open or opens one in the background (and closes the one it opened), so it takes no focus. When `~/.local/state/desktop-skill-sync/state.json` says every skill is already synced, it does not touch Safari.
 - One-time setup, both yours to grant: Safari › Settings › Developer › "Allow JavaScript from Apple Events" (turn on "Show features for web developers" under Advanced first), and the macOS prompt letting the terminal control Safari.
 - The uploads depend on a signed-in tab. When Safari has no claude.ai session, `apply` brings that tab forward, waits for the sign-in (10 minutes by default, `--login-timeout`), and carries on. There is no separate login step.
