@@ -5,6 +5,7 @@
   pkgs,
   lib,
   skills,
+  userConfig,
   ...
 }:
 let
@@ -379,12 +380,28 @@ let
   # `instructionTemplate` stays in agentProfiles as the dormant re-attach point;
   # restoring the old `expandTemplate` projection here re-wires it. Skills
   # come from the skills flake; MCP and settings are unaffected.
-  mkAgentAttrs = { instructionPath, ... }: { "${instructionPath}".text = ""; };
+  #
+  # The exception is per-host instructions: prompt/hosts/<hostname>.md holds
+  # what applies on one machine only (e.g. the work Mac). A profile with
+  # `hostScoped = true` gets that file as its instruction file when it exists.
+  hostInstruction = ../prompt/hosts + "/${userConfig.hostname}.md";
+
+  mkAgentAttrs =
+    {
+      instructionPath,
+      hostScoped ? false,
+      ...
+    }:
+    {
+      "${instructionPath}".text =
+        if hostScoped && builtins.pathExists hostInstruction then builtins.readFile hostInstruction else "";
+    };
 
   agentProfiles = [
     {
       instructionPath = ".claude/CLAUDE.md";
       instructionTemplate = ../prompt/claude-code/claude.md;
+      hostScoped = true;
     }
     {
       instructionPath = ".codex/AGENTS.md";
