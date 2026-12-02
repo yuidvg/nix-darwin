@@ -62,12 +62,12 @@ def frontmatter_name(zip_path: Path) -> str:
             None,
         )
         if entry is None:
-            raise SystemExit(f"{zip_path.name}: no <skill>/Skill.md inside")
+            raise SystemExit(f"{zip_path.name}: no <skill>/SKILL.md inside")
         text = z.read(entry).decode("utf-8")
     block = re.match(r"---\n(.*?)\n---", text, re.S)
     found = block and re.search(r"^name:\s*(.+?)\s*$", block.group(1), re.M)
     if not found:
-        raise SystemExit(f"{zip_path.name}: Skill.md has no frontmatter name")
+        raise SystemExit(f"{zip_path.name}: SKILL.md has no frontmatter name")
     return found.group(1).strip("\"'")
 
 

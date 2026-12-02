@@ -1,10 +1,11 @@
 # Packages Claude Code skills as ZIP files uploadable to Claude Desktop.
 #
 # Claude Desktop requires:
-#   my-skill.zip/my-skill/Skill.md   (YAML frontmatter: name + description)
+#   my-skill.zip/my-skill/SKILL.md   (YAML frontmatter: name + description)
 #
-# Our source uses SKILL.md (all caps); some files lack frontmatter.
-# This derivation normalises both.
+# The upload dialog matches the file name exactly: `Skill.md` is rejected
+# with "Zip does not contain a SKILL.md file". Some sources use index.md
+# and some lack frontmatter. This derivation normalises both.
 #
 # `skillsDir` is the `skills/` tree from github:yuidvg/skills.
 # `skillNames` is the explicit set to package. A directory the flake adds
@@ -92,13 +93,11 @@ pkgs.runCommand "desktop-skills"
           # Copy all files from skill directory
           cp -R ${srcDir}/. work/${name}/
 
-          # Rename main file to Skill.md (Desktop convention)
-          # Two-step rename avoids macOS case-insensitive FS collision (SKILL.md → Skill.md)
+          # Name the main file SKILL.md (index.md sources are renamed).
           ${
-            if mf != "Skill.md" then
+            if mf != "SKILL.md" then
               ''
-                mv work/${name}/${mf} work/${name}/_skill_tmp.md
-                mv work/${name}/_skill_tmp.md work/${name}/Skill.md
+                mv work/${name}/${mf} work/${name}/SKILL.md
               ''
             else
               ""
@@ -117,15 +116,15 @@ pkgs.runCommand "desktop-skills"
                   echo 'description: "${meta.desc}"'
                   echo "---"
                   echo ""
-                  cat work/${name}/Skill.md
+                  cat work/${name}/SKILL.md
                 } > "$tmp"
-                mv "$tmp" work/${name}/Skill.md
+                mv "$tmp" work/${name}/SKILL.md
               ''
             else
               ""
           }
 
-          # Create ZIP: <name>.zip containing <name>/Skill.md + resources.
+          # Create ZIP: <name>.zip containing <name>/SKILL.md + resources.
           # Fixed timestamps, sorted entries and no extra fields keep the
           # bytes stable across rebuilds; sync-desktop-skills compares by hash.
           find work/${name} -exec touch -h -d '1980-01-01T00:00:00Z' {} +
