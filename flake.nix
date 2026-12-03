@@ -180,6 +180,7 @@
               userConfig,
               withMirror,
               withMeguri,
+              extraModules ? [ ],
             }:
             nix-darwin.lib.darwinSystem {
               specialArgs = {
@@ -388,7 +389,8 @@
                     };
                   };
                 }
-              ];
+              ]
+              ++ extraModules;
             };
         in
         {
@@ -404,6 +406,11 @@
             };
             withMirror = false;
             withMeguri = false;
+            extraModules = [
+              # Keep-awake menu bar app. Amphetamine ships only on the Mac App
+              # Store, and this Mac's Apple Account cannot get apps from it.
+              { homebrew.casks = [ "keepingyouawake" ]; }
+            ];
           };
         };
     };
