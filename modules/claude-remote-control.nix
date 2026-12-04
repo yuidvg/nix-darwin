@@ -8,7 +8,8 @@
 # - KeepAlive restarts a server after crashes or after it exits on its own
 #   (it quits after ~10 minutes without network). ThrottleInterval keeps a
 #   restart loop from spinning.
-# - Spawn mode is the default same-dir.
+# - Spawn mode is the default same-dir. Spawned sessions run with
+#   bypassPermissions so phone-driven sessions never stop on a prompt.
 # - Needs a claude.ai login (not an API key), and each folder must be trusted
 #   once interactively (`cd <folder> && claude`). The home folder itself can
 #   never be trusted persistently, so it cannot be one of these folders.
@@ -37,7 +38,7 @@ let
       ProgramArguments = [
         "/bin/zsh"
         "-lc"
-        "mkdir -p ${lib.escapeShellArg dir} && cd ${lib.escapeShellArg dir} && exec /usr/bin/caffeinate -i ${claude} remote-control"
+        "mkdir -p ${lib.escapeShellArg dir} && cd ${lib.escapeShellArg dir} && exec /usr/bin/caffeinate -i ${claude} remote-control --permission-mode bypassPermissions"
       ];
       RunAtLoad = true;
       KeepAlive = true;
