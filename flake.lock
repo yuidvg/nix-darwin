@@ -316,17 +316,17 @@
         "nixpkgs": "nixpkgs_7"
       },
       "locked": {
-        "lastModified": 1795935709,
-        "narHash": "sha256-fQPS4Lx20wN+hRVSCKIrJA4aFxZ5LfE/q2po0ye4if0=",
+        "lastModified": 1796429166,
+        "narHash": "sha256-vOpRo/9lTQgDg1fWm8NEntfx73XyQ5rYNBH8NVMHqXU=",
         "owner": "yuidvg",
         "repo": "meguri",
-        "rev": "4a4e231dcf6d2334edb55d39dfb406a84fdf8172",
+        "rev": "55fbfac4a96de1bc827743c7f861eeb03eaae534",
         "type": "github"
       },
       "original": {
         "owner": "yuidvg",
         "repo": "meguri",
-        "rev": "4a4e231dcf6d2334edb55d39dfb406a84fdf8172",
+        "rev": "55fbfac4a96de1bc827743c7f861eeb03eaae534",
         "type": "github"
       }
     },
@@ -635,17 +635,17 @@
         "nixpkgs": "nixpkgs_10"
       },
       "locked": {
-        "lastModified": 1795173148,
-        "narHash": "sha256-T6SCs77JxJHa2SW21ymuTwdq/7UKgeF9y9tC+6dsUqk=",
+        "lastModified": 1796029909,
+        "narHash": "sha256-25XLv4RkTWhNgtuj99MaXh6Icy7XTAc7jUsjfpDta00=",
         "owner": "yuidvg",
         "repo": "skills",
-        "rev": "7b0bf2a9bf7132ec4e3523ad2084a81b3f79359a",
+        "rev": "edded3a021d0e688c0febc256b003384ad48e982",
         "type": "github"
       },
       "original": {
         "owner": "yuidvg",
         "repo": "skills",
-        "rev": "7b0bf2a9bf7132ec4e3523ad2084a81b3f79359a",
+        "rev": "edded3a021d0e688c0febc256b003384ad48e982",
         "type": "github"
       }
     },

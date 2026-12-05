@@ -35,16 +35,17 @@
     wifi-monitor.inputs.nixpkgs.follows = "nixpkgs";
 
     # Personal agent skills. Pinned to a commit that ships the impeccable
-    # engine (`nix/impeccable-engine.nix`) and the purchase-research channel
-    # notes checked on 2026-11-20. The skills flake keeps its own nixpkgs
+    # engine (`nix/impeccable-engine.nix`) and the purchase-research skill
+    # that delegates searching and page reading to meguri. The skills flake keeps its own nixpkgs
     # (nixos-26.05) so x86_64-darwin still evaluates; do not follow this
     # flake's nixpkgs.
-    skills.url = "github:yuidvg/skills/7b0bf2a9bf7132ec4e3523ad2084a81b3f79359a";
+    skills.url = "github:yuidvg/skills/edded3a021d0e688c0febc256b003384ad48e982";
 
     # Purchase-research CLI used by the purchase-research skill. Pinned to the
-    # master head checked on 2026-11-30. Do not follow this flake's nixpkgs:
-    # meguri is built and tested against its own flake.lock.
-    meguri.url = "github:yuidvg/meguri/4a4e231dcf6d2334edb55d39dfb406a84fdf8172";
+    # master head checked on 2026-12-05; CI pushes master builds to
+    # meguri.cachix.org (substituter set below). Do not follow this flake's
+    # nixpkgs: meguri is built and tested against its own flake.lock.
+    meguri.url = "github:yuidvg/meguri/55fbfac4a96de1bc827743c7f861eeb03eaae534";
 
     # InVPN keeps its qualified Python/sing-box versions in the product flake.
     invpn.url = "github:yuidvg/in-vpn/v0.1.0";
@@ -168,13 +169,18 @@
           formatter = pkgs.nixfmt;
         };
 
-      # Yuis-MacBook-Pro: full config including the video mirror.
+      # Yuis-MacBook-Pro: full config including the video mirror and meguri.
       # macbook-nota: same config without the mirror, whose input is a local
-      # checkout (~/Developer/diverge/deleted) that only exists on the main Mac.
+      # checkout (~/Developer/diverge/deleted) that only exists on the main Mac,
+      # and without meguri (the skill falls back to `nix run github:yuidvg/meguri`).
       flake.darwinConfigurations =
         let
           mkDarwin =
-            { userConfig, withMirror }:
+            {
+              userConfig,
+              withMirror,
+              withMeguri,
+            }:
             nix-darwin.lib.darwinSystem {
               specialArgs = {
                 inherit userConfig;
@@ -203,11 +209,14 @@
                         extra-substituters = [
                           "https://cache.numtide.com"
                           "https://devenv.cachix.org"
-                        ];
+                        ]
+                        # meguri's CI cache; an input flake's nixConfig is ignored.
+                        ++ lib.optional withMeguri "https://meguri.cachix.org";
                         extra-trusted-public-keys = [
                           "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
                           "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
-                        ];
+                        ]
+                        ++ lib.optional withMeguri "meguri.cachix.org-1:POuG+8PtwL8jl33h8o645dGOBU1g17w7iGa9EL1nid0=";
                       };
                       linux-builder = {
                         enable = true;
@@ -302,10 +311,10 @@
                     {
                       home.packages = [
                         inputs.kimi-cli.packages.${system}.default
-                        # `meguri` on PATH for the purchase-research skill.
-                        inputs.meguri.packages.${system}.default
                         (import ./packages/codelayer { inherit pkgs; })
-                      ];
+                      ]
+                      # `meguri` on PATH for the purchase-research skill.
+                      ++ lib.optional withMeguri inputs.meguri.packages.${system}.default;
 
                       # Prefer the managed CLI over the earlier ~/.local/bin wrappers.
                       home.sessionPath = lib.mkBefore [
@@ -386,6 +395,7 @@
           ${userConfig.hostname} = mkDarwin {
             inherit userConfig;
             withMirror = true;
+            withMeguri = true;
           };
           macbook-nota = mkDarwin {
             userConfig = userConfig // {
@@ -393,6 +403,7 @@
               hostname = "macbook-nota";
             };
             withMirror = false;
+            withMeguri = false;
           };
         };
     };
