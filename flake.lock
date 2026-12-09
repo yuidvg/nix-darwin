@@ -635,17 +635,17 @@
         "nixpkgs": "nixpkgs_10"
       },
       "locked": {
-        "lastModified": 1796029909,
-        "narHash": "sha256-25XLv4RkTWhNgtuj99MaXh6Icy7XTAc7jUsjfpDta00=",
+        "lastModified": 1796718548,
+        "narHash": "sha256-ZAdM4b1lEyac5wNRXwlbSAHgI+Mk+Of5HoMkI8KnWnY=",
         "owner": "yuidvg",
         "repo": "skills",
-        "rev": "edded3a021d0e688c0febc256b003384ad48e982",
+        "rev": "09da5be292256f668a5b3e66ddfebccd2df48f71",
         "type": "github"
       },
       "original": {
         "owner": "yuidvg",
         "repo": "skills",
-        "rev": "edded3a021d0e688c0febc256b003384ad48e982",
+        "rev": "09da5be292256f668a5b3e66ddfebccd2df48f71",
         "type": "github"
       }
     },

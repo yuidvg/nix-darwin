@@ -35,11 +35,12 @@
     wifi-monitor.inputs.nixpkgs.follows = "nixpkgs";
 
     # Personal agent skills. Pinned to a commit that ships the impeccable
-    # engine (`nix/impeccable-engine.nix`) and the purchase-research skill
-    # that delegates searching and page reading to meguri. The skills flake keeps its own nixpkgs
+    # engine (`nix/impeccable-engine.nix`), the purchase-research skill
+    # that delegates searching and page reading to meguri, and the
+    # functional-c skill. The skills flake keeps its own nixpkgs
     # (nixos-26.05) so x86_64-darwin still evaluates; do not follow this
     # flake's nixpkgs.
-    skills.url = "github:yuidvg/skills/edded3a021d0e688c0febc256b003384ad48e982";
+    skills.url = "github:yuidvg/skills/09da5be292256f668a5b3e66ddfebccd2df48f71";
 
     # Purchase-research CLI used by the purchase-research skill. Pinned to the
     # master head checked on 2026-12-05; CI pushes master builds to

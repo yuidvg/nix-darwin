@@ -12,6 +12,7 @@
   "cosense"
   "elm"
   "freee-api-skill"
+  "functional-c"
   "functional-swift"
   "haskell"
   "haskell-flake"
