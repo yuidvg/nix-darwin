@@ -166,8 +166,9 @@
             program = "${self'.packages.sync-desktop-skills}/bin/sync-desktop-skills";
           };
 
-          # Formatter for the flake itself
-          formatter = pkgs.nixfmt;
+          # Formatter for the flake itself. nixfmt-tree walks the whole tree
+          # when `nix fmt` gets no arguments; bare nixfmt only reads stdin.
+          formatter = pkgs.nixfmt-tree;
         };
 
       # Yuis-MacBook-Pro: full config including the video mirror and meguri.
