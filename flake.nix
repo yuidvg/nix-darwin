@@ -411,6 +411,22 @@
               # Keep-awake menu bar app. Amphetamine ships only on the Mac App
               # Store, and this Mac's Apple Account cannot get apps from it.
               { homebrew.casks = [ "keepingyouawake" ]; }
+              # Trial on this Mac only: run the Linux builder on Apple's
+              # Virtualization.framework, so x86_64-linux builds go through
+              # Rosetta. Rosetta must be installed on the host:
+              #   softwareupdate --install-rosetta --agree-to-license
+              (
+                { pkgs, ... }:
+                {
+                  nix.linux-builder = {
+                    package = pkgs.darwin.linux-builder-vz;
+                    systems = [
+                      "aarch64-linux"
+                      "x86_64-linux"
+                    ];
+                  };
+                }
+              )
             ];
           };
         };
