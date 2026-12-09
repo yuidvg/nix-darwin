@@ -381,10 +381,15 @@ let
   # restoring the old `expandTemplate` projection here re-wires it. Skills
   # come from the skills flake; MCP and settings are unaffected.
   #
-  # The exception is per-host instructions: prompt/hosts/<hostname>.md holds
-  # what applies on one machine only (e.g. the work Mac). A profile with
-  # `hostScoped = true` gets that file as its instruction file when it exists.
+  # The exception is the instructions of a profile with `hostScoped = true`.
+  # Its instruction file is prompt/every-host.md, which applies on every
+  # machine, followed by prompt/hosts/<hostname>.md, which holds what applies
+  # on one machine only (e.g. the work Mac). The host file is optional.
+  everyHostInstruction = ../prompt/every-host.md;
   hostInstruction = ../prompt/hosts + "/${userConfig.hostname}.md";
+  hostScopedInstructions = lib.concatMapStringsSep "\n" builtins.readFile (
+    [ everyHostInstruction ] ++ lib.optional (builtins.pathExists hostInstruction) hostInstruction
+  );
 
   mkAgentAttrs =
     {
@@ -393,8 +398,7 @@ let
       ...
     }:
     {
-      "${instructionPath}".text =
-        if hostScoped && builtins.pathExists hostInstruction then builtins.readFile hostInstruction else "";
+      "${instructionPath}".text = if hostScoped then hostScopedInstructions else "";
     };
 
   agentProfiles = [
