@@ -96,8 +96,12 @@ def load_json(path: Path) -> dict:
     if not path.exists():
         return {}
     refuse_symlink(path)
+    text = path.read_text(encoding="utf-8")
+    # A client may create its config as an empty file before any server exists.
+    if not text.strip():
+        return {}
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON in {path}: {exc}") from exc
     if not isinstance(document, dict):

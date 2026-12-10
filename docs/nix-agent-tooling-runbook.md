@@ -9,6 +9,7 @@ Read this before changing Nix/Home Manager, Claude/Codex prompts, skills, or sha
 - Shared scripts live at `scripts/` and are wired by `modules/shared-scripts.nix`.
 - Agent prompt/config projection is owned by `modules/claude-code.nix`. It imports `inputs.skills.homeManagerModules.default`.
 - Live skills under `~/.claude/skills`, `~/.codex/skills`, and `~/.pi/agent/skills` are generated outputs. Claude Code gets the packaged folder. Codex and Pi get a portable `SKILL.md` (frontmatter, and `index.md` copied to `SKILL.md` for `elm`). Impeccable's package also places the engine binary beside the launcher. That package is `nix/impeccable-engine.nix` in [`github:yuidvg/skills`](https://github.com/yuidvg/skills). This repo does not bind `IMPECCABLE_BIN`.
+- Antigravity reads `~/.gemini/config/`. This repo links the same portable skills at `~/.gemini/config/skills/<name>` (real directories, files linked one by one) and upserts its MCP servers into `~/.gemini/config/mcp_config.json`. Slack's hosted MCP is left out there: Antigravity cannot carry the pre-registered OAuth client it needs.
 - Host adapters stay in this repo: `@[...]` includes from `prompt/*.md` (applied only when a skill's `SKILL.md` contains one; none do today), XcodeBuildMCP, Claude Desktop skill ZIPs, and Claude managed settings. Desktop ZIPs (`packages/desktop-skills`) are built from `${inputs.skills}/skills` and keep the upstream portable launcher.
 - `inputs.skills.url` is pinned to a commit. `nix flake update skills` does not move it until that URL changes. The skills flake keeps its own nixpkgs pin; do not follow this repo's nixpkgs.
 - Other managed files under `~/.claude/*` and `~/.codex/*` are generated outputs.
@@ -125,6 +126,7 @@ After activation, verify the live generated path:
 readlink ~/.codex/skills/<skill>
 readlink ~/.claude/skills/<skill>
 readlink ~/.pi/agent/skills/<skill>
+readlink ~/.gemini/config/skills/<skill>/SKILL.md
 ```
 
 If live links are shadowed by local directories, do not edit generated files. Move the shadowing directory aside, then rerun activation.

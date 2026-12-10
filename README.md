@@ -135,7 +135,7 @@ nix build .#darwinConfigurations."Yuis-MacBook-Pro".system
 |---|---|
 | `flake.nix` | 単一 `darwinConfigurations."Yuis-MacBook-Pro"`、inputs、perSystem (Haskell/packages) |
 | `modules/base.nix` | programs (git, zsh, neovim 等)、env、macOS defaults、共通 CLI (`agent-browser` 含む) |
-| `modules/claude-code.nix` | Claude Code / Codex / Gemini / Cursor の dotfiles・skills・MCP |
+| `modules/claude-code.nix` | Claude Code / Codex / Gemini / Antigravity / Cursor の dotfiles・skills・MCP |
 | `modules/shared-scripts.nix` | スクリプト群の home.packages 化 |
 | `personal.nix` | SOPS secrets、個人パッケージ、codex/zsh/git 個人設定 |
 | `prompt/` | AI プロンプト本文。skills の正本は [yuidvg/skills](https://github.com/yuidvg/skills) |

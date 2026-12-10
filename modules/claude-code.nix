@@ -1,4 +1,4 @@
-# Managed dotfiles: Claude Code, Codex, Gemini, Cursor
+# Managed dotfiles: Claude Code, Codex, Gemini, Antigravity, Cursor
 # Includes Xcode 26.3 Claude Agent MCP bridge for Reliable OMI / iOS BLE dev
 {
   config,
@@ -149,6 +149,14 @@ let
       "beeper"
     ];
     "xcode-agent" = [ "XcodeBuildMCP" ];
+    # Antigravity gets what Claude Code has, except slack. Its server entry
+    # has no key for a pre-registered OAuth client, and Slack's hosted MCP
+    # offers no dynamic client registration, so the sign-in cannot start.
+    antigravity = [
+      "XcodeBuildMCP"
+      "freee"
+      "notion"
+    ];
   };
 
   mcpRemove = {
@@ -157,6 +165,7 @@ let
     "claude-desktop" = [ ];
     codex = [ "cosense" ];
     "xcode-agent" = [ ];
+    antigravity = [ ];
   };
 
   # Claude Code reads a URL server from ~/.claude.json only when the entry
@@ -213,6 +222,13 @@ let
           pointer = [ "mcpServers" ];
           servers = serversFor "claude-desktop";
           remove = mcpRemove."claude-desktop";
+        }
+        {
+          # Antigravity's global MCP file. A URL server is the bare url.
+          path = ".gemini/config/mcp_config.json";
+          pointer = [ "mcpServers" ];
+          servers = serversFor "antigravity";
+          remove = mcpRemove.antigravity;
         }
       ];
       toml = [
@@ -371,6 +387,20 @@ let
         }
       ]
     ) hostAdaptedSkills
+  );
+
+  # Antigravity discovers global skills in ~/.gemini/config/skills/<name>.
+  # It drops a SKILL.md without frontmatter, so it gets the portable
+  # projection. The links are per file inside real directories
+  # (`recursive`): its scan is not documented to follow a symlinked folder.
+  antigravitySkillLinks = builtins.listToAttrs (
+    map (name: {
+      name = ".gemini/config/skills/${name}";
+      value = {
+        source = portableSkill name (hostSkill name);
+        recursive = true;
+      };
+    }) enabledSkills
   );
 
   # LLM system-prompt wiring is intentionally DETACHED. The shared prompt
@@ -564,7 +594,8 @@ in
     ".cursorrules".text = "";
   }
   // agentFiles
-  // hostSkillLinks;
+  // hostSkillLinks
+  // antigravitySkillLinks;
 
   # Claude Code user settings: non-destructive deep merge into the writable
   # ~/.claude/settings.json. Structural keys (claudeSettingsManaged) are
