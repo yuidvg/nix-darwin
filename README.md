@@ -153,9 +153,9 @@ nix build .#darwinConfigurations."Yuis-MacBook-Pro".system
 
 | ファイル | 状態 |
 |---|---|
-| `~/.claude/CLAUDE.md` | 空 |
+| `~/.claude/CLAUDE.md` | `prompt/every-host.md` と `prompt/hosts/<hostname>.md` |
 | `~/.codex/AGENTS.md` | 空 |
-| `~/.gemini/GEMINI.md` | 空 |
+| `~/.gemini/GEMINI.md` | 同上 (Antigravity / Gemini CLI が読む) |
 | `~/.cursorrules` | 空 |
 
 つまり Claude Code / Codex / Gemini / Cursor は、この repo からは常時
@@ -172,7 +172,7 @@ nix build .#darwinConfigurations."Yuis-MacBook-Pro".system
   `${inputs.skills}/skills` の upstream portable launcher をこれまで通り包む。
 - **再接続**: `mkAgentAttrs` の `{ "${instructionPath}".text = ""; }` を元の
   `expandTemplate` 投影に戻せば再 wiring される (`instructionTemplate` は
-  agentProfiles に dormant な再接続ポイントとして残してある)。Gemini / Cursor は
+  agentProfiles に dormant な再接続ポイントとして残してある)。Cursor は
   `home.file` の該当 `.text = ""` を元に戻す。
 
 ## 開発

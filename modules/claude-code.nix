@@ -438,6 +438,11 @@ let
       hostScoped = true;
     }
     {
+      # Read by Antigravity and Gemini CLI as the global rules file.
+      instructionPath = ".gemini/GEMINI.md";
+      hostScoped = true;
+    }
+    {
       instructionPath = ".codex/AGENTS.md";
       instructionTemplate = ../prompt/codex/agent.md;
     }
@@ -561,9 +566,6 @@ in
   ];
 
   home.file = {
-    # Gemini brain detached — empty (see mkAgentAttrs note).
-    ".gemini/GEMINI.md".text = "";
-
     # ~/.claude/settings.json is intentionally NOT declared here. It is a
     # writable file that Claude mutates at runtime (/model, /effort, ...), so it
     # cannot be a read-only symlink. Structural keys are merged in by the
