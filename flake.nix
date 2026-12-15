@@ -272,6 +272,7 @@
                       builtins.elem (lib.getName pkg) [
                         "claude"
                         "claude-code"
+                        "1password-cli"
                       ];
 
                     users.users.${userConfig.username} = {
@@ -412,6 +413,10 @@
               # Keep-awake menu bar app. Amphetamine ships only on the Mac App
               # Store, and this Mac's Apple Account cannot get apps from it.
               { homebrew.casks = [ "keepingyouawake" ]; }
+              # 1Password CLI. The 1Password app on this Mac ships no `op`
+              # (only op-ssh-sign), and the app only talks to a CLI installed
+              # at /usr/local/bin/op, which is where this module copies it.
+              { programs._1password.enable = true; }
               # Trial on this Mac only: run the Linux builder on Apple's
               # Virtualization.framework, so x86_64-linux builds go through
               # Rosetta. Rosetta must be installed on the host:
