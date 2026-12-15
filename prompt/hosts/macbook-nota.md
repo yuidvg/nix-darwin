@@ -35,10 +35,12 @@ Notion の朝会議事録にユーザーの分を書くときは、各セクシ�
 - 「今日やること」では、参加者リストの末尾に置く。
 - 「成果&議論&共有&相談したいこと」では、他の人の項目の後、定型の「（最後）雑談タイム」行の直前に置く。
 
-## Chrome を直接起動するとき
+## 使い捨ての Chrome を起動するとき
 
-スクリプトやコマンドから Google Chrome を直接起動するときは、`--no-first-run` と `--no-default-browser-check` を必ず両方付ける。headless でも、一時プロファイル(`--user-data-dir`)でも付ける。
+headless や一時プロファイル(`--user-data-dir`)でブラウザを起動するときは、`/Applications/Google Chrome.app` を使わず、`chrome-for-testing` コマンドを使う。受け取る引数は Chrome と同じ。
 
-- この Mac の Chrome には、会社のクラウドポリシー `DefaultBrowserSettingEnabled=true` が掛かっている。Chrome は起動のたびに自分を既定ブラウザにしようとする。既定は Safari なので、macOS が「デフォルトウェブブラウザを“Chrome”に変更しますか?」を毎回出す。
-- `--no-default-browser-check` を付けると、Chrome はこの処理を飛ばす。`--no-first-run` だけでは飛ばさない。
-- `agent-browser` は両方を自分で付けるので、そのまま使ってよい。Puppeteer と Playwright も既定の引数に両方を含む。既定の引数を外すときは、この2つを残す。
+- この Mac の Google Chrome には、会社のクラウドポリシー `DefaultBrowserSettingEnabled=true` が掛かっている。Chrome は起動のたびに自分を既定ブラウザにしようとする。既定は Safari なので、macOS が「デフォルトウェブブラウザを“Chrome”に変更しますか?」を毎回出す。
+- `--no-default-browser-check` や `--no-first-run` を付けても、この動作は止まらない。
+- `chrome-for-testing` は会社の管理に登録されていないので、ポリシーを受け取らない。
+- `agent-browser` は `chrome-for-testing` を使う設定にしてあるので、そのまま使ってよい。Puppeteer や Playwright には、実行ファイルとして `chrome-for-testing` のパスを渡す。
+- ユーザーのログイン済みプロファイルが要る確認は、これまでどおりユーザーの Google Chrome につなぐ。

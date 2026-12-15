@@ -8,48 +8,86 @@
 }:
 let
   gitPromptScript = ../scripts/git-prompt.sh;
+
+  # macbook-nota's Google Chrome is enrolled in the company's cloud management,
+  # whose DefaultBrowserSettingEnabled policy makes every Chrome process claim
+  # the default browser on startup. Safari is the default there, so macOS asks
+  # "change the default browser to Chrome?" each time an agent starts a
+  # throwaway Chrome. No command-line flag skips that. Chrome for Testing is
+  # not enrolled, so agents on that host start it instead.
+  usesChromeForTesting = userConfig.hostname == "macbook-nota";
+  chromeForTestingBrowsers = pkgs.playwright-driver.browsers.override {
+    withFirefox = false;
+    withWebkit = false;
+    withFfmpeg = false;
+    withChromiumHeadlessShell = false;
+  };
+  chromeForTesting = pkgs.runCommand "chrome-for-testing" { } ''
+    mkdir -p "$out/bin"
+    for exe in ${chromeForTestingBrowsers}/chromium-*/chrome-mac*/*.app/Contents/MacOS/*; do
+      [ -x "$exe" ] || continue
+      printf '#!/bin/sh\nexec "%s" "$@"\n' "$exe" > "$out/bin/chrome-for-testing"
+    done
+    chmod +x "$out/bin/chrome-for-testing"
+  '';
+  agentBrowser =
+    if usesChromeForTesting then
+      pkgs.symlinkJoin {
+        name = "agent-browser-chrome-for-testing";
+        paths = [ pkgs.llm-agents.agent-browser ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          wrapProgram "$out/bin/agent-browser" \
+            --set-default AGENT_BROWSER_EXECUTABLE_PATH ${chromeForTesting}/bin/chrome-for-testing
+        '';
+      }
+    else
+      pkgs.llm-agents.agent-browser;
 in
 {
-  home.packages = with pkgs; [
-    # Nix tooling
-    nixfmt
-    nil
-    sops
-    nixos-generators
+  home.packages =
+    with pkgs;
+    [
+      # Nix tooling
+      nixfmt
+      nil
+      sops
+      nixos-generators
 
-    # AI tooling
-    llm-agents.codex
-    llm-agents.openclaw
-    llm-agents.agent-browser # Browser agent for LLMs (login-capable web automation)
-    llm-agents.opencode
-    llm-agents.pi
-    llm-agents.kilocode-cli
+      # AI tooling
+      llm-agents.codex
+      llm-agents.openclaw
+      agentBrowser # Browser agent for LLMs (login-capable web automation)
+      llm-agents.opencode
+      llm-agents.pi
+      llm-agents.kilocode-cli
 
-    # Development
-    tmux
-    deno
-    nodejs
-    bun
-    python3
-    tree
+      # Development
+      tmux
+      deno
+      nodejs
+      bun
+      python3
+      tree
 
-    # Media processing
-    ffmpeg
-    imagemagick
-    poppler
+      # Media processing
+      ffmpeg
+      imagemagick
+      poppler
 
-    # Utilities
-    fdupes
-    fzf
-    gws
-    yt-dlp
-    glow
-    ripgrep
-    sing-box
+      # Utilities
+      fdupes
+      fzf
+      gws
+      yt-dlp
+      glow
+      ripgrep
+      sing-box
 
-    # Google Workspace CLI (see gdrive skill)
-    gws
-  ];
+      # Google Workspace CLI (see gdrive skill)
+      gws
+    ]
+    ++ lib.optionals usesChromeForTesting [ chromeForTesting ];
 
   programs = {
     git = {
